@@ -1,0 +1,88 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 255, 255, 255;
+  --background-start-rgb: 13, 92, 46;
+  --background-end-rgb: 26, 71, 49;
+}
+
+html {
+  background: #111827; /* gray-900 for safe areas */
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  background: linear-gradient(
+      to bottom,
+      rgb(var(--background-start-rgb)),
+      rgb(var(--background-end-rgb)) 90%,
+      #111827 100%
+    );
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* Safe area insets for iOS/mobile browsers */
+@supports (padding: env(safe-area-inset-bottom)) {
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+/* Card suits colors */
+.suit-hearts,
+.suit-diamonds {
+  color: #c41e3a;
+}
+
+.suit-spades,
+.suit-clubs {
+  color: #1a1a1a;
+}
+
+/* Range matrix cells */
+.range-cell {
+  @apply w-6 h-6 sm:w-8 sm:h-8 flex items-center justify-center text-xs sm:text-sm font-mono border border-gray-600;
+}
+
+.range-cell.in-range {
+  @apply bg-green-600 text-white;
+}
+
+.range-cell.out-of-range {
+  @apply bg-gray-800 text-gray-400;
+}
+
+.range-cell.pair {
+  @apply font-bold;
+}
+
+.range-cell.suited {
+  @apply italic;
+}
+
+/* Mobile-first touch targets */
+.touch-target {
+  @apply min-h-[44px] min-w-[44px];
+}
+
+/* Offline indicator */
+.offline-banner {
+  @apply fixed top-0 left-0 right-0 bg-yellow-600 text-white text-center py-2 z-50;
+}
+
+/* Loading spinner */
+.spinner {
+  @apply animate-spin rounded-full h-8 w-8 border-b-2 border-white;
+}

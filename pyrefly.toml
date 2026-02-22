@@ -7,3 +7,8 @@ project-includes = [
 project-excludes = [
     "tests/**",
 ]
+
+# Import roots - include project root for both src/ and api/ imports
+import-roots = [
+    ".",
+]

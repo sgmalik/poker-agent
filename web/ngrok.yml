@@ -1,0 +1,6 @@
+version: "2"
+tunnels:
+  poker-web:
+    addr: 3000
+    proto: http
+    inspect: false

@@ -1,23 +1,25 @@
 # Poker Coach Agent - Build Charter
 
-> **Version**: 2.3
-> **Last Updated**: 2026-02-03
-> **Status**: Phase 1 Complete - All 7 Modes Implemented + Quiz Expansion
+> **Version**: 3.0
+> **Last Updated**: 2026-02-16
+> **Status**: Phase 2 Complete - TUI + Web PWA with Offline Support
 
 ## Project Vision
 
-Build a rich, visually appealing **TUI (Text User Interface)** poker study application where each mode is a standalone tool that can also be accessed by an AI agent. The agent uses these tools to provide personalized coaching, identify leaks, and help users improve their poker game.
+Build a rich, visually appealing poker study application available as both a **TUI (Text User Interface)** and a **Progressive Web App (PWA)**. Each mode is a standalone tool accessible via terminal, web browser, or mobile device, and can be used by an AI agent. The agent uses these tools to provide personalized coaching, identify leaks, and help users improve their poker game.
 
 ---
 
 ## Core Architecture Principle
 
-**Standalone TUI Modes + Agent Interface**
+**Standalone Modes + Multiple Interfaces + Agent**
 
 Every feature is built as:
 1. **Core Logic**: Pure Python classes with business logic (`src/core/`)
-2. **TUI Screen**: Interactive Textual-based screen for direct user access (`src/tui/`)
-3. **Agent Tool**: LangChain-compatible tool for AI agent (`src/tools/`)
+2. **TUI Screen**: Interactive Textual-based screen for terminal users (`src/tui/`)
+3. **API Endpoint**: FastAPI REST/WebSocket endpoint (`api/`)
+4. **Web Page**: Next.js PWA page with offline support (`web/`)
+5. **Agent Tool**: LangChain-compatible tool for AI agent (`src/tools/`)
 
 ```python
 # Example: Same function used in both contexts
@@ -692,15 +694,111 @@ while True:
 
 ---
 
+## Web PWA Architecture (Phase 2) ✅ COMPLETE
+
+### Overview
+A mobile-friendly progressive web app that provides access to all poker coach features from any device with offline support.
+
+### API Layer (FastAPI)
+
+**Directory**: `api/`
+
+```
+api/
+├── main.py            # App entry, CORS, routers
+├── schemas/           # Pydantic request/response models
+│   ├── hands.py       # EvaluateRequest, EquityRequest, AnalyzeRequest
+│   ├── ranges.py      # PositionsResponse, RangeResponse, RangeMatrixResponse
+│   ├── quiz.py        # QuizStartRequest, QuizAnswerRequest, QuizStatsResponse
+│   ├── sessions.py    # SessionCreate, SessionResponse, BankrollResponse
+│   ├── history.py     # HandHistoryCreate, HandHistoryResponse
+│   └── data.py        # RangesDataResponse, QuizBankResponse
+└── routers/           # API endpoints
+    ├── hands.py       # POST /api/hands/evaluate, /equity, /analyze
+    ├── ranges.py      # GET /api/ranges/{position}/{action}
+    ├── quiz.py        # Quiz session management
+    ├── sessions.py    # Poker session CRUD
+    ├── history.py     # Hand history CRUD
+    ├── data.py        # Static data for offline caching
+    └── chat.py        # WebSocket for AI coach
+```
+
+### Web Frontend (Next.js PWA)
+
+**Directory**: `web/`
+
+```
+web/
+├── src/
+│   ├── app/           # App Router pages
+│   │   ├── hands/     # Hand evaluator page
+│   │   ├── ranges/    # GTO range viewer with 13x13 matrix
+│   │   ├── quiz/      # Quiz system with offline support
+│   │   ├── sessions/  # Session tracker with bankroll chart
+│   │   ├── history/   # Hand history manager
+│   │   └── coach/     # AI chat via WebSocket
+│   ├── components/    # React components
+│   │   ├── Navigation.tsx    # Bottom nav bar
+│   │   ├── RangeMatrix.tsx   # 13x13 hand matrix
+│   │   ├── Button.tsx, Card.tsx, Input.tsx  # UI primitives
+│   │   └── SyncProvider.tsx  # Offline sync provider
+│   ├── hooks/         # React hooks
+│   │   ├── useOffline.ts     # Network status detection
+│   │   ├── useWebSocket.ts   # WebSocket connection management
+│   │   └── useSync.ts        # IndexedDB sync queue
+│   └── lib/           # Utilities
+│       ├── api.ts     # API client functions
+│       ├── types.ts   # TypeScript type definitions
+│       ├── store.ts   # Zustand state management
+│       └── db.ts      # IndexedDB operations
+└── public/
+    └── manifest.json  # PWA configuration
+```
+
+### Offline Strategy
+
+| Feature | Offline Support | Implementation |
+|---------|----------------|----------------|
+| Range Viewer | Full | Ranges cached in IndexedDB on first load |
+| Quiz System | Full | Quiz bank cached, results stored in sync queue |
+| Session Tracker | Full | CRUD offline, changes synced when online |
+| Hand History | Full | CRUD offline, changes synced when online |
+| Hand Evaluator | Partial | Show cached results from previous evaluations |
+| AI Coach | None | Show offline indicator + cached conversation history |
+
+### Running the Web Stack
+
+```bash
+# Terminal 1: API server
+uv run uvicorn api.main:app --reload --port 8000
+
+# Terminal 2: Web dev server
+cd web && npm run dev
+# Available at http://localhost:3000
+```
+
+---
+
 ## Technical Stack
 
 ### Core
 - **Language**: Python 3.12+
 - **Package Manager**: uv
 - **TUI Framework**: Textual (full-screen terminal application)
+- **API Framework**: FastAPI with uvicorn
 - **Database**: SQLite
 - **ORM**: SQLAlchemy
 - **Migrations**: Alembic
+
+### Web Frontend
+- **Framework**: Next.js 14 with App Router
+- **Language**: TypeScript
+- **Styling**: Tailwind CSS
+- **State Management**: Zustand
+- **Offline Storage**: IndexedDB (via idb library)
+- **PWA**: next-pwa for service workers
+- **Icons**: Lucide React
+- **Charts**: Recharts
 
 ### AI/Agent
 - **Agent Framework**: LangChain (langchain>=1.2.3)
@@ -712,9 +810,9 @@ while True:
 - **Equity Calculation**: Custom Monte Carlo implementation
 
 ### Code Quality
-- **Formatting**: black
-- **Linting**: ruff
-- **Type Checking**: pyrefly
+- **Formatting**: black (Python), prettier (TypeScript)
+- **Linting**: ruff (Python), ESLint (TypeScript)
+- **Type Checking**: pyrefly (Python), TypeScript
 - **Testing**: pytest (415+ tests)
 
 ---
@@ -782,7 +880,7 @@ CREATE INDEX idx_hands_tags ON hand_histories(tags);
 
 ```
 poker-agent/
-├── src/
+├── src/                         # Core Python logic (TUI + shared)
 │   ├── config.py               # Centralized configuration (API keys, paths, DB URL)
 │   ├── core/                    # Core poker engine
 │   │   ├── __init__.py
@@ -814,9 +912,36 @@ poker-agent/
 │   │   ├── coach.py            # LangChain agent setup
 │   │   └── prompts.py          # System prompts
 │   │
-│   └── cli/                     # CLI interface
-│       ├── __init__.py
-│       └── main.py             # Typer commands + Rich formatting
+│   └── tui/                     # Textual TUI
+│       ├── app.py              # Main app with mode selection
+│       └── screens/            # Mode screens (7 modes)
+│
+├── api/                         # FastAPI backend (Phase 2)
+│   ├── main.py                 # App entry, CORS, routers
+│   ├── schemas/                # Pydantic request/response models
+│   │   ├── hands.py            # EvaluateRequest, EquityRequest, AnalyzeRequest
+│   │   ├── ranges.py           # PositionsResponse, RangeResponse
+│   │   ├── quiz.py             # QuizStartRequest, QuizStatsResponse
+│   │   ├── sessions.py         # SessionCreate, BankrollResponse
+│   │   ├── history.py          # HandHistoryCreate, HandHistoryResponse
+│   │   └── data.py             # RangesDataResponse, QuizBankResponse
+│   └── routers/                # API endpoints
+│       ├── hands.py            # POST /api/hands/evaluate, /equity, /analyze
+│       ├── ranges.py           # GET /api/ranges/{position}/{action}
+│       ├── quiz.py             # Quiz session management
+│       ├── sessions.py         # Poker session CRUD
+│       ├── history.py          # Hand history CRUD
+│       ├── data.py             # Static data for offline caching
+│       └── chat.py             # WebSocket for AI coach
+│
+├── web/                         # Next.js PWA frontend (Phase 2)
+│   ├── src/
+│   │   ├── app/                # App Router pages (hands, ranges, quiz, sessions, history, coach)
+│   │   ├── components/         # React components (Navigation, RangeMatrix, Button, Card, etc.)
+│   │   ├── hooks/              # useOffline, useWebSocket, useSync
+│   │   └── lib/                # API client, IndexedDB, Zustand store, types
+│   ├── public/manifest.json    # PWA config
+│   └── package.json            # npm dependencies
 │
 ├── tests/                       # Test suite
 │   ├── core/
@@ -825,7 +950,7 @@ poker-agent/
 │
 ├── data/                        # Static data
 │   ├── gto_ranges.json         # GTO preflop charts
-│   └── quiz_questions.json     # Question bank
+│   └── quiz_bank.json          # Question bank (216 questions)
 │
 ├── local/                       # Documentation
 │   ├── SYSTEM_DESIGN.md
@@ -998,11 +1123,21 @@ def evaluate_hand(hero_hand: str, board: str) -> dict:
 - ✅ 415+ tests passing with comprehensive coverage
 
 ### Phase 2 (Agent Integration) ✅ COMPLETE
-- ✅ All modes converted to LangChain tools (15 tools)
+- ✅ All modes converted to LangChain tools (17 tools)
 - ✅ Agent uses tools autonomously
 - ✅ Agent provides personalized coaching based on user data
 - ✅ Beautiful chat interface with Textual TUI
 - ✅ Token/cost tracking works
+
+### Phase 3 (Web PWA) ✅ COMPLETE
+- ✅ FastAPI backend wrapping all core Python logic
+- ✅ All 7 API routers implemented (hands, ranges, quiz, sessions, history, data, chat)
+- ✅ Pydantic schemas for type-safe API contracts
+- ✅ Next.js PWA with 6 pages matching TUI modes
+- ✅ Mobile-responsive design with Tailwind CSS
+- ✅ Offline support with IndexedDB caching
+- ✅ WebSocket chat for AI coach
+- ✅ Sync queue for offline changes
 
 ---
 
@@ -1047,7 +1182,7 @@ def evaluate_hand(hero_hand: str, board: str) -> dict:
 
 ## Next Steps
 
-### ✅ Phase 1 Complete
+### ✅ Phase 1 Complete - TUI Application
 1. ✅ Dependencies installed (uv)
 2. ✅ Project structure created
 3. ✅ Mode 1: Hand Evaluator & Spot Analyzer (core + TUI)
@@ -1060,11 +1195,30 @@ def evaluate_hand(hero_hand: str, board: str) -> dict:
 10. ✅ Convert modes to LangChain tools (17 tools)
 11. ✅ Integrate LangChain agent with Claude
 
+### ✅ Phase 2 Complete - Web PWA
+1. ✅ FastAPI backend with CORS and routers
+2. ✅ Pydantic schemas for all endpoints
+3. ✅ Hands router (evaluate, equity, analyze)
+4. ✅ Ranges router (positions, ranges, matrix)
+5. ✅ Quiz router (start, question, answer, results, stats)
+6. ✅ Sessions router (CRUD, stats, bankroll)
+7. ✅ History router (CRUD, stats, tags)
+8. ✅ Data router (offline caching)
+9. ✅ Chat router (WebSocket for AI coach)
+10. ✅ Next.js PWA with TypeScript
+11. ✅ All 6 pages (hands, ranges, quiz, sessions, history, coach)
+12. ✅ Tailwind CSS mobile-responsive styling
+13. ✅ IndexedDB offline storage
+14. ✅ Sync queue for pending changes
+15. ✅ WebSocket chat integration
+
 ### ⏳ Future Enhancements
 - Range-based equity calculator (equity vs opponent ranges)
 - Mixed frequency hands with hover tooltips showing percentages
 - Spaced repetition algorithm for quiz system
 - Hand history import/export (PokerStars, GGPoker formats)
+- PWA install prompts on mobile devices
+- Push notifications for quiz reminders
 
 ---
 

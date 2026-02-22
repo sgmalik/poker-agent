@@ -2,22 +2,26 @@
 
 ## Introduction
 
-The Poker Coach Agent is a comprehensive poker study application built with a **three-layer architecture** where every feature exists as:
+The Poker Coach Agent is a comprehensive poker study application built with a **five-layer architecture** where every feature exists as:
 1. **Core Logic** - Pure Python business logic (no UI dependencies)
 2. **TUI Screen** - Interactive terminal interface using Textual
 3. **Agent Tool** - LangChain-compatible tools for AI integration
+4. **API Endpoint** - REST/WebSocket API using FastAPI
+5. **Web Page** - Progressive Web App using Next.js
 
-This architecture enables the same logic to be used across terminal UI, AI agent, and future mobile/web interfaces.
+This architecture enables the same logic to be used across terminal UI, AI agent, web browser, and mobile devices.
 
 ---
 
 ## Technology Stack
 
+### Backend (Python)
 | Component | Technology | Purpose |
 |-----------|------------|---------|
 | Language | Python 3.12+ | Core application |
 | Package Manager | uv | Fast dependency management |
 | TUI Framework | Textual | Terminal user interface |
+| API Framework | FastAPI | REST/WebSocket API |
 | Database | SQLite + SQLAlchemy | Data persistence |
 | Poker Logic | treys | Hand evaluation |
 | AI Agent | LangChain + Anthropic | AI coaching |
@@ -26,13 +30,24 @@ This architecture enables the same logic to be used across terminal UI, AI agent
 | Linting | ruff | Code linting |
 | Testing | pytest | Test framework |
 
+### Frontend (Web PWA)
+| Component | Technology | Purpose |
+|-----------|------------|---------|
+| Framework | Next.js 14 | React framework with App Router |
+| Language | TypeScript | Type-safe JavaScript |
+| Styling | Tailwind CSS | Utility-first CSS |
+| State | Zustand | Client state management |
+| Offline Storage | IndexedDB (idb) | PWA data caching |
+| Charts | Recharts | Data visualization |
+| Icons | Lucide React | Icon library |
+
 ---
 
 ## Directory Structure
 
 ```
 poker-agent/
-├── src/
+├── src/                     # Core Python (TUI + shared logic)
 │   ├── __init__.py
 │   ├── __main__.py          # Entry point
 │   ├── config.py            # Centralized configuration
@@ -76,14 +91,34 @@ poker-agent/
 │       ├── __init__.py
 │       ├── app.py               # Main Textual application
 │       └── screens/             # Individual mode screens
-│           ├── __init__.py
-│           ├── mode1_*.py       # Hand Evaluator screens
-│           ├── mode2_*.py       # Range Tools screens
-│           ├── mode3_*.py       # Quiz screens
-│           ├── mode4_*.py       # Session Tracker screens
-│           ├── mode5_*.py       # Hand History screens
-│           ├── mode6_*.py       # AI Agent screen
-│           └── mode7_*.py       # Admin screens
+│
+├── api/                     # FastAPI backend (wraps src/)
+│   ├── __init__.py
+│   ├── main.py              # FastAPI app, CORS, routers
+│   ├── schemas/             # Pydantic request/response models
+│   │   ├── hands.py
+│   │   ├── ranges.py
+│   │   ├── quiz.py
+│   │   ├── sessions.py
+│   │   └── history.py
+│   └── routers/             # API endpoint handlers
+│       ├── hands.py         # POST /api/hands/*
+│       ├── ranges.py        # GET /api/ranges/*
+│       ├── quiz.py          # /api/quiz/* endpoints
+│       ├── sessions.py      # /api/sessions/* CRUD
+│       ├── history.py       # /api/history/* CRUD
+│       ├── data.py          # /api/data/* offline caching
+│       └── chat.py          # WebSocket /api/chat/ws
+│
+├── web/                     # Next.js PWA frontend
+│   ├── src/
+│   │   ├── app/             # Pages (hands, ranges, quiz, etc.)
+│   │   ├── components/      # React components
+│   │   ├── hooks/           # Custom React hooks
+│   │   └── lib/             # API client, types, store
+│   ├── public/
+│   │   └── manifest.json    # PWA configuration
+│   └── package.json
 │
 ├── tests/                   # Test suite (415+ tests)
 │   ├── core/
@@ -93,12 +128,15 @@ poker-agent/
 │   └── agent/
 │
 ├── data/                    # Runtime data
-│   └── poker_coach.db           # SQLite database
+│   ├── gto_ranges.json      # GTO preflop charts
+│   └── quiz_bank.json       # Quiz questions
 │
 ├── docs/                    # Documentation
+│   ├── README.md            # Learning roadmap
 │   ├── architecture/
 │   ├── modules/
-│   └── libraries/
+│   ├── libraries/
+│   └── conversion/          # TUI to Web guide
 │
 └── .claude/                 # Claude Code configuration
     ├── context.md
@@ -125,68 +163,79 @@ poker-agent/
 ## Data Flow Overview
 
 ```
-┌─────────────────────────────────────────────────────────────────────┐
-│                         USER INTERACTION                             │
-│                    (Terminal / Future: Mobile)                       │
-└─────────────────────────────────────────────────────────────────────┘
+┌───────────────────────────────────────────────────────────────────────────┐
+│                            USER INTERACTION                                │
+└───────────────────────────────────────────────────────────────────────────┘
+         │                                                    │
+         │ Terminal                                           │ Browser/Mobile
+         ▼                                                    ▼
+┌─────────────────────────┐                    ┌─────────────────────────────┐
+│       TUI LAYER         │                    │       WEB LAYER (PWA)       │
+│     (src/tui/)          │                    │         (web/)              │
+│  Textual Screens        │                    │   Next.js Pages + React     │
+└───────────┬─────────────┘                    └──────────────┬──────────────┘
+            │                                                  │
+            │                                                  │ HTTP/WebSocket
+            │                                                  ▼
+            │                                   ┌─────────────────────────────┐
+            │                                   │       API LAYER             │
+            │                                   │        (api/)               │
+            │                                   │   FastAPI REST + WebSocket  │
+            │                                   │   Pydantic Validation       │
+            │                                   └──────────────┬──────────────┘
+            │                                                  │
+            └──────────────────────┬───────────────────────────┘
                                    │
                                    ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                           TUI LAYER                                  │
-│                         (src/tui/)                                   │
-│  ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐       │
-│  │ Mode 1  │ │ Mode 2  │ │ Mode 3  │ │ Mode 4  │ │ Mode 5  │ ...   │
-│  └────┬────┘ └────┬────┘ └────┬────┘ └────┬────┘ └────┬────┘       │
-└───────┼──────────┼──────────┼──────────┼──────────┼─────────────────┘
-        │          │          │          │          │
-        ▼          ▼          ▼          ▼          ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                          CORE LAYER                                  │
-│              (src/core/, src/quiz/, src/agent/)                      │
-│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐                 │
-│  │hand_evaluator│ │  gto_charts  │ │    engine    │ ...             │
-│  └──────┬───────┘ └──────┬───────┘ └──────┬───────┘                 │
-└─────────┼────────────────┼────────────────┼─────────────────────────┘
-          │                │                │
-          ▼                ▼                ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                        DATABASE LAYER                                │
-│                       (src/database/)                                │
-│  ┌──────────┐    ┌──────────┐    ┌──────────────┐                   │
-│  │  models  │◄───│ service  │◄───│     db       │                   │
-│  └──────────┘    └──────────┘    └──────────────┘                   │
-│        │                                  │                          │
-│        ▼                                  ▼                          │
-│  ┌──────────────────────────────────────────────┐                   │
-│  │              SQLite Database                  │                   │
-│  │           data/poker_coach.db                 │                   │
-│  └──────────────────────────────────────────────┘                   │
-└─────────────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                             CORE LAYER                                       │
+│                 (src/core/, src/quiz/, src/agent/)                           │
+│   ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │
+│   │hand_evaluator│  │  gto_charts  │  │    engine    │  │    coach     │   │
+│   └──────┬───────┘  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘   │
+└──────────┼─────────────────┼─────────────────┼─────────────────┼────────────┘
+           │                 │                 │                 │
+           ▼                 ▼                 ▼                 ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                           DATABASE LAYER                                     │
+│                          (src/database/)                                     │
+│       ┌──────────┐    ┌──────────┐    ┌──────────────┐                      │
+│       │  models  │◄───│ service  │◄───│     db       │                      │
+│       └──────────┘    └──────────┘    └──────────────┘                      │
+│              │                                  │                            │
+│              ▼                                  ▼                            │
+│        ┌─────────────────────────────────────────────┐                      │
+│        │              SQLite Database                 │                      │
+│        │            poker_coach.db                    │                      │
+│        └─────────────────────────────────────────────┘                      │
+└─────────────────────────────────────────────────────────────────────────────┘
 
-                    ┌─────────────────────┐
-                    │    AI AGENT PATH    │
-                    └──────────┬──────────┘
-                               │
-┌─────────────────────────────────────────────────────────────────────┐
-│                         TOOLS LAYER                                  │
-│                        (src/tools/)                                  │
-│  ┌──────────────┐ ┌──────────────┐ ┌──────────────┐                 │
-│  │hand_eval_tool│ │ range_tools  │ │session_tools │ ...             │
-│  └──────┬───────┘ └──────┬───────┘ └──────┬───────┘                 │
-└─────────┼────────────────┼────────────────┼─────────────────────────┘
-          │                │                │
-          ▼                ▼                ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                      LANGCHAIN AGENT                                 │
-│                     (src/agent/coach.py)                             │
-│                              │                                       │
-│                              ▼                                       │
-│                    ┌──────────────────┐                             │
-│                    │   Anthropic API  │                             │
-│                    │  (Claude Model)  │                             │
-│                    └──────────────────┘                             │
-└─────────────────────────────────────────────────────────────────────┘
+                       ┌─────────────────────┐
+                       │    AI AGENT PATH    │
+                       └──────────┬──────────┘
+                                  │
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                            TOOLS LAYER                                       │
+│                           (src/tools/)                                       │
+│   ┌──────────────┐ ┌──────────────┐ ┌──────────────┐ ┌──────────────┐      │
+│   │hand_eval_tool│ │ range_tools  │ │session_tools │ │ quiz_tools   │ ...  │
+│   └──────┬───────┘ └──────┬───────┘ └──────┬───────┘ └──────┬───────┘      │
+└──────────┼────────────────┼────────────────┼────────────────┼───────────────┘
+           │                │                │                │
+           ▼                ▼                ▼                ▼
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                         LANGCHAIN AGENT                                      │
+│                       (src/agent/coach.py)                                   │
+│                                │                                             │
+│                                ▼                                             │
+│                      ┌──────────────────┐                                   │
+│                      │   Anthropic API  │                                   │
+│                      │  (Claude Model)  │                                   │
+│                      └──────────────────┘                                   │
+└─────────────────────────────────────────────────────────────────────────────┘
 ```
+
+**Key Insight:** The TUI calls core logic directly, while the Web goes through the API layer. Both ultimately use the same core functions - no business logic is duplicated.
 
 ---
 
