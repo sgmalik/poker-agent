@@ -59,7 +59,7 @@
 <!-- ABOUT THE PROJECT -->
 ## About The Project
 
-Poker Coach Agent is a comprehensive poker study tool featuring AI-powered hand analysis, range exploration, quiz-based learning, and bankroll management. Built as a **TUI (Text User Interface)** application where each mode is both a standalone tool and an AI agent tool.
+Poker Coach Agent is a comprehensive poker study tool featuring AI-powered hand analysis, range exploration, quiz-based learning, and bankroll management. Available as a **TUI (Text User Interface)** application and a **Progressive Web App (PWA)** for mobile/tablet use.
 
 **Key Capabilities:**
 - **Hand Analysis**: Evaluate hand strength, equity, pot odds, SPR, and EV with detailed recommendations
@@ -68,6 +68,7 @@ Poker Coach Agent is a comprehensive poker study tool featuring AI-powered hand 
 - **Session Tracking**: Monitor results, variance, and bankroll with graphs and analytics
 - **Hand History**: Store, tag, and analyze your played hands for pattern recognition
 - **AI Coaching**: Chat with an AI coach that has access to all tools and your personal data
+- **Offline Support**: PWA caches ranges and quiz data for offline study sessions
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -79,6 +80,9 @@ Poker Coach Agent is a comprehensive poker study tool featuring AI-powered hand 
 * [![Anthropic][Anthropic]][Anthropic-url]
 * [![LangChain][LangChain]][LangChain-url]
 * [![SQLite][SQLite]][SQLite-url]
+* [![FastAPI][FastAPI]][FastAPI-url]
+* [![Next.js][Next.js]][Next.js-url]
+* [![TypeScript][TypeScript]][TypeScript-url]
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -124,12 +128,14 @@ Poker Coach Agent is a comprehensive poker study tool featuring AI-powered hand 
 <!-- USAGE EXAMPLES -->
 ## Usage
 
+### Option 1: TUI Application (Terminal)
+
 Run the TUI application:
 ```sh
 uv run python -m src.tui.app
 ```
 
-### Application Modes
+**Application Modes:**
 
 | Mode | Description |
 |------|-------------|
@@ -140,6 +146,66 @@ uv run python -m src.tui.app
 | **5. Hand History** | Store, tag, and analyze your hands |
 | **6. AI Agent Coach** | Chat with an AI coach that uses all tools |
 | **7. Admin Dashboard** | View and manage raw database tables |
+
+### Option 2: Web Application (Mobile/Tablet PWA)
+
+The web interface provides the same features optimized for mobile and tablet use with offline support.
+
+**Start the API server:**
+```sh
+# Terminal 1: Start the FastAPI backend
+uv run uvicorn api.main:app --reload --port 8000
+```
+
+**Start the Next.js frontend:**
+```sh
+# Terminal 2: Start the web dev server
+cd web
+npm install  # First time only
+npm run dev
+```
+
+Access the web app at `http://localhost:3000`
+
+**API Endpoints:**
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/hands/evaluate` | POST | Hand strength evaluation |
+| `/api/hands/equity` | POST | Monte Carlo equity calculation |
+| `/api/hands/analyze` | POST | Comprehensive spot analysis |
+| `/api/ranges/positions` | GET | List all positions/actions |
+| `/api/ranges/{pos}/{action}` | GET | Get GTO range |
+| `/api/quiz/start` | POST | Start quiz session |
+| `/api/sessions/` | GET/POST | Session CRUD |
+| `/api/history/` | GET/POST | Hand history CRUD |
+| `/api/chat/ws` | WebSocket | Real-time AI coach |
+
+**Verify API is running:**
+```sh
+curl http://localhost:8000/api/health
+# {"status":"healthy","version":"1.0.0"}
+
+curl http://localhost:8000/api/ranges/positions
+# Returns list of positions and actions
+```
+
+**Access from Phone/Tablet (same WiFi network):**
+```sh
+# Find your local IP
+ipconfig getifaddr en0  # Mac
+# or: hostname -I       # Linux
+
+# Start servers accessible from network
+uv run uvicorn api.main:app --host 0.0.0.0 --port 8000
+cd web && npm run dev -- -H 0.0.0.0
+
+# Open http://<YOUR-IP>:3000 on your phone/tablet
+```
+
+**PWA Features:**
+- Add to home screen on mobile for app-like experience
+- Offline access to GTO ranges and quiz questions
+- Data syncs when back online
 
 <p align="right">(<a href="#readme-top">back to top</a>)</p>
 
@@ -159,6 +225,16 @@ uv run python -m src.tui.app
 - [x] Mode 7: Admin Dashboard (view/manage database tables)
 - [x] Centralized configuration (`src/config.py`)
 - [x] 415+ tests passing
+
+### Phase 2: Web PWA (Complete)
+- [x] FastAPI backend wrapping all existing Python logic
+- [x] REST endpoints for hands, ranges, quiz, sessions, history
+- [x] WebSocket endpoint for real-time AI coach chat
+- [x] Next.js 14 frontend with TypeScript
+- [x] Mobile-first responsive design with Tailwind CSS
+- [x] PWA with offline support via service worker
+- [x] IndexedDB caching for ranges and quiz data
+- [x] Offline sync queue for session/history CRUD
 
 ### Quiz Bank Stats
 - **216 total questions** focused on situational scenarios
@@ -232,9 +308,9 @@ Project Link: [https://github.com/sgmalik/poker-agent](https://github.com/sgmali
 <!-- PROJECT INFO -->
 ## Project Info
 
-**Current Phase**: Phase 1 Complete - All 7 Modes + Quiz Expansion
-**Last Updated**: February 3, 2026
-**Version**: 0.2.0-alpha
+**Current Phase**: Phase 2 Complete - TUI + Web PWA
+**Last Updated**: February 16, 2026
+**Version**: 0.3.0-alpha
 
 
 
@@ -257,3 +333,9 @@ Project Link: [https://github.com/sgmalik/poker-agent](https://github.com/sgmali
 [LangChain-url]: https://langchain.com
 [SQLite]: https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white
 [SQLite-url]: https://sqlite.org
+[FastAPI]: https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white
+[FastAPI-url]: https://fastapi.tiangolo.com
+[Next.js]: https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=next.js&logoColor=white
+[Next.js-url]: https://nextjs.org
+[TypeScript]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
+[TypeScript-url]: https://typescriptlang.org

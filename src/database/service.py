@@ -49,6 +49,7 @@ def save_quiz_session(
     topic: Optional[str] = None,
     difficulty: Optional[str] = None,
     user_id: int = 1,
+    save_attempts: bool = True,
 ) -> int:
     """
     Save a quiz session summary to the database.
@@ -58,6 +59,8 @@ def save_quiz_session(
         topic: Topic filter used (None for all)
         difficulty: Difficulty filter used (None for all)
         user_id: User ID (default 1)
+        save_attempts: Whether to also save individual attempts (default True).
+                      Set to False if attempts were already saved incrementally.
 
     Returns:
         ID of created session record
@@ -77,9 +80,10 @@ def save_quiz_session(
         db.commit()
         db.refresh(session)
 
-        # Also save individual attempts
-        for answer in results.get("answers", []):
-            save_quiz_attempt(answer, user_id=user_id)
+        # Save individual attempts if requested (skip if already saved incrementally)
+        if save_attempts:
+            for answer in results.get("answers", []):
+                save_quiz_attempt(answer, user_id=user_id)
 
         return cast(int, session.id)
     finally:

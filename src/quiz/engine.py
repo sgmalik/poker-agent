@@ -262,11 +262,13 @@ class QuizEngine:
         # Incorrect questions
         incorrect_questions = [
             {
+                "question_id": a.get("question_id", ""),
                 "question": a.get("question_text", ""),
-                "your_answer": a.get("user_answer", ""),
+                "user_answer": a.get("user_answer", ""),
                 "correct_answer": a.get("correct_answer", ""),
                 "explanation": a.get("explanation", ""),
                 "topic": a.get("topic", ""),
+                "difficulty": a.get("difficulty", ""),
             }
             for a in self._answers
             if not a.get("is_correct")
